@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "makegames": { "command": "npx", "args": ["-y", "makegames-mcp"] }
+  }
+}

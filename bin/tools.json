@@ -1,0 +1,362 @@
+[
+  {
+    "description": "Start or restart the selected local HTML game in Inspector with permission. Poll project_status until ready before sending inputs.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "start_playtest"
+  },
+  {
+    "description": "On an opted-in running local HTML game, hold each set of browser key codes for ms in order. Empty keys means wait. Max 30 seconds. Ends with a labeled still. Poll project_status for the result and capture id.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 56,
+          "minLength": 1,
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "keys": {
+                "items": {
+                  "enum": [
+                    "ArrowDown",
+                    "ArrowLeft",
+                    "ArrowRight",
+                    "ArrowUp",
+                    "Backspace",
+                    "Digit0",
+                    "Digit1",
+                    "Digit2",
+                    "Digit3",
+                    "Digit4",
+                    "Digit5",
+                    "Digit6",
+                    "Digit7",
+                    "Digit8",
+                    "Digit9",
+                    "Enter",
+                    "Escape",
+                    "KeyA",
+                    "KeyB",
+                    "KeyC",
+                    "KeyD",
+                    "KeyE",
+                    "KeyF",
+                    "KeyG",
+                    "KeyH",
+                    "KeyI",
+                    "KeyJ",
+                    "KeyK",
+                    "KeyL",
+                    "KeyM",
+                    "KeyN",
+                    "KeyO",
+                    "KeyP",
+                    "KeyQ",
+                    "KeyR",
+                    "KeyS",
+                    "KeyT",
+                    "KeyU",
+                    "KeyV",
+                    "KeyW",
+                    "KeyX",
+                    "KeyY",
+                    "KeyZ",
+                    "ShiftLeft",
+                    "ShiftRight",
+                    "Space"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              "ms": {
+                "maximum": 12000,
+                "minimum": 30,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "keys",
+              "ms"
+            ],
+            "type": "object"
+          },
+          "maxItems": 24,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "name": "play_sequence"
+  },
+  {
+    "description": "Save the selected local HTML build and replay a keyboard route in real Google Chrome. Records a clip, a still and metrics. Requires local controls. Poll history until busy is false.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 56,
+          "minLength": 1,
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "keys": {
+                "items": {
+                  "enum": [
+                    "ArrowDown",
+                    "ArrowLeft",
+                    "ArrowRight",
+                    "ArrowUp",
+                    "Backspace",
+                    "Digit0",
+                    "Digit1",
+                    "Digit2",
+                    "Digit3",
+                    "Digit4",
+                    "Digit5",
+                    "Digit6",
+                    "Digit7",
+                    "Digit8",
+                    "Digit9",
+                    "Enter",
+                    "Escape",
+                    "KeyA",
+                    "KeyB",
+                    "KeyC",
+                    "KeyD",
+                    "KeyE",
+                    "KeyF",
+                    "KeyG",
+                    "KeyH",
+                    "KeyI",
+                    "KeyJ",
+                    "KeyK",
+                    "KeyL",
+                    "KeyM",
+                    "KeyN",
+                    "KeyO",
+                    "KeyP",
+                    "KeyQ",
+                    "KeyR",
+                    "KeyS",
+                    "KeyT",
+                    "KeyU",
+                    "KeyV",
+                    "KeyW",
+                    "KeyX",
+                    "KeyY",
+                    "KeyZ",
+                    "ShiftLeft",
+                    "ShiftRight",
+                    "Space"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              "ms": {
+                "maximum": 12000,
+                "minimum": 30,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "keys",
+              "ms"
+            ],
+            "type": "object"
+          },
+          "maxItems": 24,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "name": "record_chrome"
+  },
+  {
+    "description": "List tracked builds, their differences, browser metrics, media, replay and export status. No source code is shared.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "history"
+  },
+  {
+    "description": "Save an immutable checkpoint of the active tracked project, when local controls are enabled.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "save_build"
+  },
+  {
+    "description": "Run the saved controls in Google Chrome again, recording the new build.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "repeat_chrome"
+  },
+  {
+    "description": "Render two Chrome runs with matching keys on different builds as a private comparison MP4. Optional tailSeconds selects the last 1 to 30 seconds. Layout defaults to Wipe.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "layout": {
+          "enum": [
+            "Wipe",
+            "Side by side",
+            "Vertical",
+            "Square",
+            "Cut"
+          ],
+          "type": "string"
+        },
+        "tailSeconds": {
+          "maximum": 30,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "export_comparison"
+  },
+  {
+    "description": "Read the current game, task list, test status and live Inspector statistics.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "project_status"
+  },
+  {
+    "description": "Read the selected platform and approved local guides. No tools are installed or launched.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "project_resources"
+  },
+  {
+    "description": "Read the active Game Guide brief without file paths supplied by the app or raw Inspector logs.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "iteration_brief"
+  },
+  {
+    "description": "List selected moodboard title and image IDs. Use read_screenshot with permission.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "list_references"
+  },
+  {
+    "description": "List the 30 latest screenshots and clips and the current reference for each type.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "list_captures"
+  },
+  {
+    "description": "Read a scaled JPEG of a listed still image, only with screenshot sharing enabled.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "read_screenshot"
+  },
+  {
+    "description": "Add one concrete task to this project's checklist.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "type": "object"
+    },
+    "name": "suggest_task"
+  },
+  {
+    "description": "Queue a screenshot of a running Inspector game. Poll list_captures to check it arrived.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "capture_frame"
+  },
+  {
+    "description": "Show current and latest in Capture Lab. Returns current then new screenshots if sharing is enabled. Set kind to image or video.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "name": "compare_latest"
+  },
+  {
+    "description": "Ask the operator to run the current project's npm tests. Requires approval in the Mac app.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "request_tests"
+  }
+]
