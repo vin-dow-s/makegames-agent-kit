@@ -1,7 +1,15 @@
 {
   "name": "makegames",
-  "owner": { "name": "MakeGames Studio", "email": "contact@vynse.dev" },
+  "description": "Game-dev skills and the MCP launcher for MakeGames Studio for Mac.",
+  "owner": {
+    "name": "MakeGames Studio",
+    "email": "contact@vynse.dev"
+  },
   "plugins": [
-    { "name": "makegames-studio", "source": "./", "description": "Game-dev context and playtest tools for coding agents. Needs MakeGames Studio for Mac." }
+    {
+      "name": "makegames-studio",
+      "source": "./",
+      "description": "Game-dev context and playtest tools for coding agents. Needs MakeGames Studio for Mac."
+    }
   ]
 }

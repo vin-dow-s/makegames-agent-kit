@@ -3,5 +3,5 @@
 FROM node:24-alpine
 WORKDIR /app
 COPY package.json ./
-COPY bin ./bin
-CMD ["node", "bin/makegames-mcp.mjs"]
+COPY server ./server
+CMD ["node", "server/makegames-mcp.mjs"]

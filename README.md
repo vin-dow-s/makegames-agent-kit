@@ -67,7 +67,7 @@ Keep the game open in the app. Screenshot sharing, playtests and local controls 
 
 ## What the launcher does
 
-`makegames-mcp` is one small JavaScript file with no dependencies. Read it in [bin/makegames-mcp.mjs](bin/makegames-mcp.mjs).
+`makegames-mcp` is one small JavaScript file with no dependencies. Read it in [server/makegames-mcp.mjs](server/makegames-mcp.mjs).
 
 - It looks for MakeGames Studio in `/Applications`, `~/Applications`, Spotlight, or the path in `MAKEGAMES_APP`.
 - If it finds the app and a project ID, it starts the app's own executable with `--mcp <project id>` and passes standard input and output through unchanged. The app answers every request.
