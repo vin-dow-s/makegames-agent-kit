@@ -1,6 +1,6 @@
 {
   "name": "makegames-studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Connect Claude Code, Codex, Cursor or Gemini CLI to MakeGames Studio for Mac: your game brief, project toolkit, saved builds, Chrome playtests and before/after comparisons. Includes four game-dev skills that also work on their own.",
   "author": {
     "name": "MakeGames Studio",
