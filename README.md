@@ -70,9 +70,12 @@ Keep the game open in the app. Screenshot sharing, playtests and local controls 
 `makegames-mcp` is one small JavaScript file with no dependencies. Read it in [server/makegames-mcp.mjs](server/makegames-mcp.mjs).
 
 - It looks for MakeGames Studio in `/Applications`, `~/Applications`, Spotlight, or the path in `MAKEGAMES_APP`.
+- Before starting a copy, it asks macOS to confirm that the copy is signed by the MakeGames Studio developer certificate. A copy that fails this check is never started. On other systems it starts nothing.
 - If it finds the app and a project ID, it starts the app's own executable with `--mcp <project id>` and passes standard input and output through unchanged. The app answers every request.
 - If something is missing, it answers the MCP handshake itself, lists the tools and returns setup steps when a tool is called. This is also what directory scanners see.
-- It makes no network requests, stores nothing and reads no game files. It reads `.mcp.json`, `.cursor/mcp.json` and `.codex/config.toml` in the working directory and its parents only to find the project ID.
+- It makes no network requests, stores nothing and reads no game files. `npx` downloads the package from the npm registry. It reads `.mcp.json`, `.cursor/mcp.json` and `.codex/config.toml` in the working directory and its parents only to find the project ID. It never runs a command named in those files.
+
+Run the launcher's security tests with `npm test`.
 
 ## Tools
 

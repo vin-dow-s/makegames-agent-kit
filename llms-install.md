@@ -20,4 +20,4 @@ Requirements: macOS 14 or later on Apple silicon, Node.js 18 or later and the Ma
 
 4. Restart the client and call `project_status`. A reply with the game name means it works. A reply starting with "MakeGames Studio is not connected yet" lists what is missing.
 
-There is no API key and no network access. The server talks to the open app on the same Mac.
+There is no API key. `npx` downloads the launcher from the npm registry. The launcher itself makes no network requests: it talks to the open app on the same Mac, and only starts a copy signed by the MakeGames Studio developer certificate.

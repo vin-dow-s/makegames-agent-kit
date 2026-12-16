@@ -5,22 +5,34 @@
 // transparent stdio pipe to the app's own MCP mode. Otherwise it answers the
 // MCP handshake itself, lists the tools the app provides and explains the
 // setup. It makes no network requests and reads no game files.
+//
+// The only program it ever starts is a copy of the app that macOS confirms is
+// signed by the MakeGames Studio developer certificate. Configuration files
+// found on disk supply a project ID and nothing else.
 
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const BUNDLE_ID = 'studio.makegames.desktop';
+const TEAM_ID = '7R63B7WZ54';
 const BINARY = 'Contents/MacOS/MakeGamesStudio';
+// Apple's Developer ID chain, this bundle identifier and this team. Both
+// values are public: they are part of the signature of the released app.
+const REQUIREMENT =
+  `anchor apple generic and identifier "${BUNDLE_ID}"` +
+  ' and certificate 1[field.1.2.840.113635.100.6.2.6] exists' +
+  ' and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' +
+  ` and certificate leaf[subject.OU] = "${TEAM_ID}"`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SITE = 'https://makegames.studio';
 const here = dirname(fileURLToPath(import.meta.url));
 
 function binaryIn(path) {
-  if (!path) return null;
+  if (typeof path !== 'string' || !isAbsolute(path)) return null;
   const candidate = path.endsWith('.app') ? join(path, BINARY) : path;
   try {
     return statSync(candidate).isFile() ? candidate : null;
@@ -29,76 +41,114 @@ function binaryIn(path) {
   }
 }
 
-function findApp(hint) {
+// A name or a bundle identifier is not proof: anyone can copy them. Ask macOS
+// whether this code carries the MakeGames Studio developer signature.
+function signedByMakeGames(binary) {
+  const suffix = '/' + BINARY;
+  const code = binary.endsWith(suffix) ? binary.slice(0, -suffix.length) : binary;
+  try {
+    execFileSync('/usr/bin/codesign', ['--verify', '--strict', `-R=${REQUIREMENT}`, code], {
+      stdio: 'ignore',
+      timeout: 20000,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Returns { app } for a verified copy, or { rejected: true } when copies were
+// found but none carries the expected signature.
+function findApp() {
+  // The app exists for macOS only, so nothing is ever started elsewhere.
+  if (process.platform !== 'darwin') return {};
+  const checked = new Set();
+  let rejected = false;
+  const verified = (path) => {
+    const binary = binaryIn(path);
+    if (!binary || checked.has(binary)) return null;
+    checked.add(binary);
+    if (signedByMakeGames(binary)) return binary;
+    rejected = true;
+    return null;
+  };
   const fixed = [
     process.env.MAKEGAMES_APP,
-    hint,
     '/Applications/MakeGames Studio.app',
     join(homedir(), 'Applications/MakeGames Studio.app'),
   ];
   for (const path of fixed) {
-    const found = binaryIn(path);
-    if (found) return found;
+    const app = verified(path);
+    if (app) return { app };
   }
-  if (process.platform !== 'darwin') return null;
   try {
     const out = execFileSync('/usr/bin/mdfind', [`kMDItemCFBundleIdentifier == "${BUNDLE_ID}"`], {
       encoding: 'utf8',
       timeout: 3000,
     });
-    for (const path of out.split('\n')) {
-      const found = binaryIn(path.trim());
-      if (found) return found;
+    for (const path of out.split('\n').slice(0, 20)) {
+      const app = verified(path.trim());
+      if (app) return { app };
     }
   } catch {}
-  return null;
+  return { rejected };
+}
+
+// Reads the project ID out of one saved MCP configuration. The command that
+// file names is deliberately ignored: a file found in a folder must never
+// decide which program runs.
+function projectIn(file, toml) {
+  try {
+    const info = statSync(file);
+    if (!info.isFile() || info.size > 1_000_000) return undefined;
+    const text = readFileSync(file, 'utf8');
+    if (toml) {
+      const id = text.match(/"--mcp"\s*,\s*"([0-9a-fA-F-]{36})"/)?.[1];
+      return id && UUID.test(id) ? id : undefined;
+    }
+    const servers = JSON.parse(text)?.mcpServers;
+    if (!servers || typeof servers !== 'object') return undefined;
+    for (const server of Object.values(servers)) {
+      const args = Array.isArray(server?.args) ? server.args : [];
+      const id = args[args.indexOf('--mcp') + 1];
+      if (args.includes('--mcp') && typeof id === 'string' && UUID.test(id)) return id;
+    }
+  } catch {}
+  return undefined;
 }
 
 // The app's "Copy MCP config" and "Copy Codex TOML" buttons produce an entry
-// whose arguments are ["--mcp", "<project id>"]. Reuse it when it is present
-// in the working directory or one of its parents.
-function fromSavedConfig() {
+// whose arguments are ["--mcp", "<project id>"]. Reuse that ID when the entry
+// is saved in the working directory or one of its parents.
+function savedProject() {
   let dir = resolve(process.cwd());
   for (let depth = 0; depth < 12; depth += 1) {
     for (const name of ['.mcp.json', '.cursor/mcp.json', '.codex/config.toml']) {
-      const file = join(dir, name);
-      if (!existsSync(file)) continue;
-      try {
-        const text = readFileSync(file, 'utf8');
-        if (name.endsWith('.toml')) {
-          const id = text.match(/"--mcp"\s*,\s*"([0-9a-fA-F-]{36})"/);
-          const command = text.match(/command\s*=\s*"([^"]*MakeGamesStudio)"/);
-          if (id && UUID.test(id[1])) return { project: id[1], app: command?.[1] };
-          continue;
-        }
-        const servers = JSON.parse(text).mcpServers ?? {};
-        for (const server of Object.values(servers)) {
-          const args = Array.isArray(server?.args) ? server.args : [];
-          const at = args.indexOf('--mcp');
-          if (at >= 0 && UUID.test(args[at + 1] ?? '')) {
-            return { project: args[at + 1], app: server.command };
-          }
-        }
-      } catch {}
+      const id = projectIn(join(dir, name), name.endsWith('.toml'));
+      if (id) return id;
     }
     const parent = dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
-  return {};
+  return undefined;
 }
 
 function resolveTarget() {
-  const argument = process.argv[2];
-  const saved = fromSavedConfig();
-  const project = [argument, process.env.MAKEGAMES_PROJECT, saved.project].find((id) => id && UUID.test(id));
-  return { project, app: findApp(saved.app) };
+  const project = [process.argv[2], process.env.MAKEGAMES_PROJECT, savedProject()].find(
+    (id) => typeof id === 'string' && UUID.test(id),
+  );
+  return { project, ...findApp() };
 }
 
-function setupText({ app, project }) {
+function setupText({ app, project, rejected }) {
   const lines = ['MakeGames Studio is not connected yet.'];
   if (process.platform !== 'darwin') {
     lines.push('MakeGames Studio runs on macOS 14 or later with Apple silicon. This computer cannot run it.');
+  } else if (!app && rejected) {
+    lines.push(
+      `A copy of MakeGames Studio was found, but macOS could not confirm that it is the signed app, so it was not started. Install it again from ${SITE} and move it to Applications.`,
+    );
   } else if (!app) {
     lines.push(
       `The Mac app was not found in Applications. Get it at ${SITE} and move it to Applications, or set MAKEGAMES_APP to its path.`,

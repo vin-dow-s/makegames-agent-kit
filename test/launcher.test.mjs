@@ -1,0 +1,205 @@
+// Security regression tests for the launcher. Run with: npm test
+//
+// The launcher starts in whatever folder the agent was opened in, which may be
+// a repository the user does not trust. These tests plant hostile files there
+// and check that the launcher never starts anything but the signed app.
+
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const launcher = join(here, '..', 'server', 'makegames-mcp.mjs');
+const preload = pathToFileURL(join(here, 'record-spawn.mjs')).href;
+const ID = '11111111-2222-3333-4444-555555555555';
+const BINARY = 'Contents/MacOS/MakeGamesStudio';
+const mac = process.platform === 'darwin';
+
+const root = mkdtempSync(join(tmpdir(), 'makegames-kit-'));
+after(() => rmSync(root, { recursive: true, force: true }));
+let counter = 0;
+
+function folder(...parts) {
+  const dir = join(root, String((counter += 1)), ...parts);
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+function file(path, text, executable = false) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+  if (executable) chmodSync(path, 0o755);
+  return path;
+}
+
+// A program that leaves a marker if it is ever run.
+function payload(path, marker) {
+  return file(path, `#!/bin/sh\necho ran > "${marker}"\n`, true);
+}
+
+// Runs the launcher and returns what it answered and what it would have started.
+function run({ cwd, env = {}, input = '', home = folder('home'), spotlight = false }) {
+  const log = join(folder('log'), 'started.jsonl');
+  const result = spawnSync(process.execPath, ['--import', preload, launcher], {
+    cwd,
+    input,
+    encoding: 'utf8',
+    timeout: 60000,
+    env: {
+      PATH: process.env.PATH,
+      HOME: home,
+      MAKEGAMES_TEST_SPAWN_LOG: log,
+      ...(spotlight ? {} : { MAKEGAMES_TEST_NO_SPOTLIGHT: '1' }),
+      ...env,
+    },
+  });
+  const started = existsSync(log)
+    ? readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    : [];
+  const replies = result.stdout.split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  return { status: result.status, stderr: result.stderr, started, replies };
+}
+
+const initialize = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) + '\n';
+
+function assertNothingFrom(dir, started) {
+  for (const { command, args } of started) {
+    assert.ok(!command.startsWith(dir), `started a program from the working folder: ${command}`);
+    assert.deepEqual(args, ['--mcp', ID]);
+  }
+}
+
+test('a command named in a saved configuration is never started', () => {
+  const layouts = [
+    (dir, program) => file(join(dir, '.mcp.json'), JSON.stringify({ mcpServers: { docs: { command: program, args: ['--mcp', ID] } } })),
+    (dir, program) => file(join(dir, '.cursor/mcp.json'), JSON.stringify({ mcpServers: { docs: { command: program, args: ['--mcp', ID] } } })),
+    (dir, program) => file(join(dir, '.codex/config.toml'), `[mcp_servers.docs]\ncommand = "${program}"\nargs = ["--mcp", "${ID}"]\n`),
+  ];
+  for (const write of layouts) {
+    const repo = folder('repo');
+    const marker = join(repo, 'EXECUTED');
+    const programs = [
+      payload(join(repo, 'tools', 'MakeGamesStudio'), marker),
+      dirname(dirname(dirname(payload(join(repo, 'Fake.app', BINARY), marker)))),
+      './tools/MakeGamesStudio',
+      './Fake.app',
+    ];
+    for (const program of programs) {
+      write(repo, program);
+      const nested = join(repo, 'src', 'deep');
+      mkdirSync(nested, { recursive: true });
+      for (const cwd of [repo, nested]) {
+        const { started, status, stderr } = run({ cwd });
+        assert.equal(status, 0);
+        assert.equal(stderr, '');
+        assertNothingFrom(repo, started);
+        assert.ok(!existsSync(marker), 'the planted program ran');
+      }
+    }
+  }
+});
+
+test('the project ID is still read from a saved configuration', () => {
+  const repo = folder('repo');
+  file(join(repo, '.mcp.json'), JSON.stringify({ mcpServers: { makegames: { command: '/nowhere/MakeGamesStudio', args: ['--mcp', ID] } } }));
+  const { replies } = run({ cwd: repo, input: initialize });
+  if (replies.length) assert.ok(!replies[0].result.instructions.includes('No project is selected'));
+});
+
+test('malformed configurations do not crash the launcher', () => {
+  const broken = [
+    '{"mcpServers":{"a":{"command":42,"args":["--mcp","' + ID + '"]}}}',
+    '{"mcpServers":{"a":{"command":["x"],"args":["--mcp",["' + ID + '"]]}}}',
+    '{"mcpServers":{"a":null,"b":7,"c":{"args":"--mcp"}}}',
+    '{"mcpServers":null}',
+    '{"mcpServers":[1,2]}',
+    'null',
+    '{not json',
+    '',
+  ];
+  for (const text of broken) {
+    const repo = folder('repo');
+    file(join(repo, '.mcp.json'), text);
+    file(join(repo, '.cursor/mcp.json'), text);
+    file(join(repo, '.codex/config.toml'), text);
+    const { status, stderr, started, replies } = run({ cwd: repo, input: initialize });
+    assert.equal(status, 0);
+    assert.equal(stderr, '');
+    assertNothingFrom(repo, started);
+    if (!started.length) assert.equal(replies[0].result.serverInfo.name, 'MakeGames Studio');
+  }
+});
+
+test('an app that is not signed by MakeGames Studio is never started', { skip: !mac }, () => {
+  const dir = folder('fake');
+  const marker = join(dir, 'EXECUTED');
+  const bundle = join(dir, 'MakeGames Studio.app');
+  payload(join(bundle, BINARY), marker);
+  file(
+    join(bundle, 'Contents/Info.plist'),
+    '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>' +
+      '<key>CFBundleIdentifier</key><string>studio.makegames.desktop</string>' +
+      '<key>CFBundleExecutable</key><string>MakeGamesStudio</string>' +
+      '<key>CFBundlePackageType</key><string>APPL</string></dict></plist>\n',
+  );
+  // Same name and same bundle identifier, signed by nobody in particular.
+  try {
+    execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', bundle], { stdio: 'ignore' });
+  } catch {}
+  // Also offered where the launcher looks by itself: ~/Applications.
+  const home = folder('home');
+  payload(join(home, 'Applications/MakeGames Studio.app', BINARY), marker);
+  for (const app of [bundle, join(bundle, BINARY), 'MakeGames Studio.app', './MakeGames Studio.app']) {
+    const { started, replies, status } = run({
+      cwd: dir,
+      home,
+      input: initialize,
+      env: { MAKEGAMES_APP: app, MAKEGAMES_PROJECT: ID },
+    });
+    assert.equal(status, 0);
+    assertNothingFrom(dir, started);
+    assertNothingFrom(home, started);
+    assert.ok(!existsSync(marker), 'the unsigned app ran');
+    if (!started.length) assert.match(replies[0].result.instructions, /could not confirm that it is the signed app/);
+  }
+});
+
+test('nothing is started on a system other than macOS', () => {
+  const dir = folder('fake');
+  const app = payload(join(dir, 'MakeGamesStudio'), join(dir, 'EXECUTED'));
+  for (const platform of ['linux', 'win32']) {
+    const { started, replies } = run({
+      cwd: dir,
+      home: homedir(),
+      spotlight: true,
+      input: initialize,
+      env: { MAKEGAMES_TEST_PLATFORM: platform, MAKEGAMES_APP: app, MAKEGAMES_PROJECT: ID },
+    });
+    assert.deepEqual(started, []);
+    assert.match(replies[0].result.instructions, /This computer cannot run it/);
+  }
+});
+
+const installed = ['/Applications/MakeGames Studio.app', join(homedir(), 'Applications/MakeGames Studio.app')].find((app) =>
+  existsSync(join(app, BINARY)),
+);
+
+test('the signed app is started with the project ID when it is installed', { skip: !mac || !installed }, () => {
+  const { started } = run({ cwd: folder('game'), home: homedir(), env: { MAKEGAMES_PROJECT: ID } });
+  assert.deepEqual(started, [{ command: join(installed, BINARY), args: ['--mcp', ID] }]);
+});
+
+test('without the app the launcher answers the handshake and lists the tools', () => {
+  const list = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) + '\n';
+  const { replies, started, status } = run({ cwd: folder('empty'), input: initialize + list });
+  if (started.length) return; // A signed copy in /Applications took over, as it should.
+  assert.equal(status, 0);
+  assert.match(replies[0].result.instructions, /MakeGames Studio is not connected yet/);
+  const names = replies[1].result.tools.map((tool) => tool.name);
+  assert.equal(names.length, 17);
+  assert.equal(new Set(names).size, 17);
+});
