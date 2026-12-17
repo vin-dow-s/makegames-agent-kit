@@ -14,10 +14,12 @@ Use the `makegames` MCP server. Every step needs the matching permission in the 
 
 1. `project_status` to confirm the game and that history is on. `history` to see saved builds.
 2. Before editing, record a baseline: `record_chrome` with a short labeled route of 5 to 15 seconds that reaches the thing you will change. Use only keys the game supports.
-3. Make the change. `save_build` if local controls are enabled.
+3. Make the change. `save_build` if local controls are enabled, with a short player-facing title such as "Faster drift recovery". For a saved build that has no title yet, `name_build` sets one. Never replace a title the creator wrote.
 4. `repeat_chrome` to run the same route on the new build.
 5. `compare_latest` to open both in Capture Lab. With screenshot sharing on you receive both frames. Look at them before you say anything about the result.
 6. `export_comparison` when the creator wants a before/after clip.
+
+When the creator starts an improvement loop in the app, follow it with `quality_pass`: once before editing, once after each change. Read the evidence it returns and stop when it says stop. Do not call it outside such a loop.
 
 Chrome recording works with standalone HTML games. For a game served from a local server, use `start_playtest`, `play_sequence` and `capture_frame` instead.
 

@@ -1,7 +1,7 @@
 {
   "name": "makegames-studio",
   "displayName": "MakeGames Studio",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Game-dev context and playtest tools for coding agents. Needs MakeGames Studio for Mac.",
   "author": {
     "name": "MakeGames Studio",

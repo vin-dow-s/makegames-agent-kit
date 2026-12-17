@@ -200,6 +200,6 @@ test('without the app the launcher answers the handshake and lists the tools', (
   assert.equal(status, 0);
   assert.match(replies[0].result.instructions, /MakeGames Studio is not connected yet/);
   const names = replies[1].result.tools.map((tool) => tool.name);
-  assert.equal(names.length, 17);
-  assert.equal(new Set(names).size, 17);
+  assert.equal(names.length, 26);
+  assert.equal(new Set(names).size, 26);
 });

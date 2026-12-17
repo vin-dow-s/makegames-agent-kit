@@ -1,5 +1,58 @@
 [
   {
+    "description": "Read creator vision. Optional section core, art, world, audio, mechanics or parking. Parking is deferred work only.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "section": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "game_bible"
+  },
+  {
+    "description": "Set an out-of-scope idea aside. This does not start work.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "type": "object"
+    },
+    "name": "park_idea"
+  },
+  {
+    "description": "Name one saved build using its exact history id and a player-facing title. Never overwrite a creator title.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "type": "object"
+    },
+    "name": "name_build"
+  },
+  {
     "description": "Start or restart the selected local HTML game in Inspector with permission. Poll project_status until ready before sending inputs.",
     "inputSchema": {
       "additionalProperties": false,
@@ -197,6 +250,15 @@
     "name": "record_chrome"
   },
   {
+    "description": "Only for an armed improvement loop. Call once before editing, then once after each change. Wait for Chrome evidence and obey the returned stop flag. Never retry unchanged code.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "quality_pass"
+  },
+  {
     "description": "List tracked builds, their differences, browser metrics, media, replay and export status. No source code is shared.",
     "inputSchema": {
       "additionalProperties": false,
@@ -206,10 +268,15 @@
     "name": "history"
   },
   {
-    "description": "Save an immutable checkpoint of the active tracked project, when local controls are enabled.",
+    "description": "Save an immutable checkpoint with an optional player-facing title. Requires local controls.",
     "inputSchema": {
       "additionalProperties": false,
-      "properties": {},
+      "properties": {
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [],
       "type": "object"
     },
     "name": "save_build"
@@ -256,6 +323,75 @@
       "type": "object"
     },
     "name": "project_status"
+  },
+  {
+    "description": "Queue one temporary GLB blockout via installed Blender. Requires session approval. Supply shapes as JSON text containing up to 100 rows [box|sphere|cylinder,x,y,z,width,depth,height,red,green,blue], colors 0 to 1. Poll blender_status.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "shapes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "shapes"
+      ],
+      "type": "object"
+    },
+    "name": "blender_export"
+  },
+  {
+    "description": "Read the status and temporary GLB output location for this session.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "blender_status"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Read the current milestone, acceptance check and project-specific direction. Only the creator approves progress.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "current_stage"
+  },
+  {
+    "description": "Read a browser test for a matched tool by id. Returns code as text. Review before running in an isolated local build. Never installs or executes.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "tool_check"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Read the approved play loops and hypothetical balance model. No game code runs.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "game_design"
   },
   {
     "description": "Read the selected platform and approved local guides. No tools are installed or launched.",

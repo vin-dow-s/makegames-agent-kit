@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "makegames-studio",
-  "version": "0.1.1",
-  "description": "Connect Claude Code, Codex, Cursor or Gemini CLI to MakeGames Studio for Mac: your game brief, project toolkit, saved builds, Chrome playtests and before/after comparisons. Includes four game-dev skills that also work on their own.",
+  "version": "0.1.2",
+  "description": "Connect Claude Code, Codex, Cursor or Gemini CLI to MakeGames Studio for Mac: your game brief, project toolkit, saved builds, Chrome playtests and before/after comparisons. Includes six game-dev skills that also work on their own.",
   "author": { "name": "MakeGames Studio", "url": "https://makegames.studio" },
   "homepage": "https://makegames.studio",
   "repository": "https://github.com/vin-dow-s/makegames-agent-kit",
