@@ -1,0 +1,20 @@
+{
+  "name": "makegames-studio",
+  "version": "0.1.1",
+  "description": "Connect Claude Code, Codex, Grok Build or Gemini CLI to MakeGames Studio for Mac: your game brief, project toolkit, saved builds, Chrome playtests and before/after comparisons. Includes four game-dev skills that also work on their own.",
+  "author": {
+    "name": "MakeGames Studio",
+    "email": "contact@vynse.dev",
+    "url": "https://makegames.studio"
+  },
+  "homepage": "https://makegames.studio",
+  "repository": "https://github.com/vin-dow-s/makegames-agent-kit",
+  "license": "MIT",
+  "keywords": [
+    "game-development",
+    "gamedev",
+    "playtest",
+    "mcp",
+    "macos"
+  ]
+}
