@@ -37,7 +37,7 @@ test('the plugin folder holds only Markdown, JSON, PNG and the license', () => {
 
 test('the plugin declares no MCP server, hook or unknown field', () => {
   const manifest = JSON.parse(readFileSync(join(plugin, '.claude-plugin', 'plugin.json'), 'utf8'));
-  const allowed = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords'];
+  const allowed = ['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl'];
   assert.deepEqual(Object.keys(manifest).filter((key) => !allowed.includes(key)), []);
   assert.equal(manifest.name, 'makegames-studio');
   assert.equal(manifest.version, JSON.parse(readFileSync(join(kit, 'package.json'), 'utf8')).version);
