@@ -103,6 +103,12 @@ The app provides 17 tools. Each one is limited to the open project and to the pe
 
 The server gives no access to arbitrary files or commands.
 
+## Glama listing
+
+[![MakeGames Studio MCP server](https://glama.ai/mcp/servers/vin-dow-s/makegames-agent-kit/badges/score.svg)](https://glama.ai/mcp/servers/vin-dow-s/makegames-agent-kit)
+
+Browse the tools and the quality score on the [Glama listing](https://glama.ai/mcp/servers/vin-dow-s/makegames-agent-kit).
+
 ## Requirements
 
 - macOS 14 or later on Apple silicon, with MakeGames Studio 1.1 or later, for the MCP tools.
