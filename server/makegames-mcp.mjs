@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Launcher for the local MCP server built into MakeGames Studio for Mac.
 //
-// When the app and a project ID are found, this process is replaced by a
-// transparent stdio pipe to the app's own MCP mode. Otherwise it answers the
+// When the app is found, this process becomes a transparent stdio pipe to the
+// app's own MCP mode. No project ID is needed: the app follows the folder the
+// agent works in. A project ID ties the session to one game, and is required
+// by apps older than 1.3.2. When something is missing, it answers the
 // MCP handshake itself, lists the tools the app provides and explains the
 // setup. It makes no network requests and reads no game files.
 //
@@ -94,6 +96,31 @@ function findApp() {
   return { rejected };
 }
 
+// Apps from 1.3.2 on serve every game from one entry. Older ones need an ID.
+const FOLLOWS_FOLDER = [1, 3, 2];
+
+function followsFolder(binary) {
+  const suffix = '/' + BINARY;
+  if (!binary?.endsWith(suffix)) return false;
+  try {
+    const info = join(binary.slice(0, -suffix.length), 'Contents/Info.plist');
+    const version = execFileSync('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', info], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 5000,
+    }).trim();
+    if (!/^\d+(\.\d+){1,2}$/.test(version)) return false;
+    const parts = version.split('.').map(Number);
+    for (let i = 0; i < 3; i += 1) {
+      const difference = (parts[i] ?? 0) - FOLLOWS_FOLDER[i];
+      if (difference !== 0) return difference > 0;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Reads the project ID out of one saved MCP configuration. The command that
 // file names is deliberately ignored: a file found in a folder must never
 // decide which program runs.
@@ -138,7 +165,8 @@ function resolveTarget() {
   const project = [process.argv[2], process.env.MAKEGAMES_PROJECT, savedProject()].find(
     (id) => typeof id === 'string' && UUID.test(id),
   );
-  return { project, ...findApp() };
+  const found = findApp();
+  return { project, ...found, everyGame: !project && followsFolder(found.app) };
 }
 
 function setupText({ app, project, rejected }) {
@@ -154,12 +182,12 @@ function setupText({ app, project, rejected }) {
       `The Mac app was not found in Applications. Get it at ${SITE} and move it to Applications, or set MAKEGAMES_APP to its path.`,
     );
   }
-  if (!project) {
+  if (app && !project) {
     lines.push(
-      'No project is selected. In MakeGames Studio, open your game, choose Agents, enable MCP and copy the configuration. Then either save it as .mcp.json in your game folder, or set MAKEGAMES_PROJECT to the project ID shown after "--mcp".',
+      'This copy of MakeGames Studio is older than 1.3.2. Open it and choose MakeGames Studio → Check for Updates… to use one setup for all your games.',
     );
   }
-  lines.push('Keep the game open in the app, then restart this agent session.', `Setup guide: ${SITE}/support`);
+  lines.push('Then restart this agent session.', `Setup guide: ${SITE}/support`);
   return lines.join('\n');
 }
 
@@ -204,8 +232,8 @@ function serveGuide(target) {
 }
 
 const target = resolveTarget();
-if (target.app && target.project) {
-  const child = spawn(target.app, ['--mcp', target.project], { stdio: 'inherit' });
+if (target.app && (target.project || target.everyGame)) {
+  const child = spawn(target.app, target.project ? ['--mcp', target.project] : ['--mcp'], { stdio: 'inherit' });
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => child.kill(signal));
   child.on('error', () => serveGuide(target));
   child.on('exit', (code) => process.exit(code ?? 0));

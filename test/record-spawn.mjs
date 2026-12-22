@@ -24,4 +24,11 @@ if (process.env.MAKEGAMES_TEST_NO_SPOTLIGHT) {
   childProcess.execFileSync = (file, ...rest) => (file === '/usr/bin/mdfind' ? '' : execFileSync(file, ...rest));
 }
 
+// Lets a version test stand in for the signed app. Nothing is run: spawn is recorded above.
+if (process.env.MAKEGAMES_TEST_TRUST) {
+  const execFileSync = childProcess.execFileSync;
+  childProcess.execFileSync = (file, args, ...rest) =>
+    file === '/usr/bin/codesign' && args.at(-1) === process.env.MAKEGAMES_TEST_TRUST ? '' : execFileSync(file, args, ...rest);
+}
+
 syncBuiltinESMExports();

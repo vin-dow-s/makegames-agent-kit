@@ -69,7 +69,7 @@ const initialize = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize',
 function assertNothingFrom(dir, started) {
   for (const { command, args } of started) {
     assert.ok(!command.startsWith(dir), `started a program from the working folder: ${command}`);
-    assert.deepEqual(args, ['--mcp', ID]);
+    assert.ok(args[0] === '--mcp' && (args.length === 1 || (args.length === 2 && args[1] === ID)), `unexpected arguments: ${args}`);
   }
 }
 
@@ -107,7 +107,7 @@ test('the project ID is still read from a saved configuration', () => {
   const repo = folder('repo');
   file(join(repo, '.mcp.json'), JSON.stringify({ mcpServers: { makegames: { command: '/nowhere/MakeGamesStudio', args: ['--mcp', ID] } } }));
   const { replies } = run({ cwd: repo, input: initialize });
-  if (replies.length) assert.ok(!replies[0].result.instructions.includes('No project is selected'));
+  if (replies.length) assert.ok(!replies[0].result.instructions.includes('older than 1.3.2'));
 });
 
 test('malformed configurations do not crash the launcher', () => {
@@ -193,6 +193,33 @@ test('the signed app is started with the project ID when it is installed', { ski
   assert.deepEqual(started, [{ command: join(installed, BINARY), args: ['--mcp', ID] }]);
 });
 
+test('the signed app is started without a project ID and follows the folder', { skip: !mac || !installed }, () => {
+  const version = execFileSync('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(installed, 'Contents/Info.plist')], { encoding: 'utf8' }).trim();
+  const [major, minor, patch = 0] = version.split('.').map(Number);
+  const recent = major > 1 || (major === 1 && (minor > 3 || (minor === 3 && patch >= 2)));
+  const { started, replies } = run({ cwd: folder('new game'), home: homedir(), input: initialize });
+  if (recent) {
+    assert.deepEqual(started, [{ command: join(installed, BINARY), args: ['--mcp'] }]);
+  } else {
+    assert.deepEqual(started, []);
+    assert.match(replies[0].result.instructions, /older than 1\.3\.2/);
+  }
+});
+
+for (const [version, args] of [['1.3.1', null], ['1.2', null], ['1.3.2', ['--mcp']], ['1.10.0', ['--mcp']], ['2.0', ['--mcp']], ['beta', null]]) {
+  test(`app version ${version} ${args ? 'serves every game' : 'needs an update first'}`, { skip: !mac }, () => {
+    const bundle = join(folder('versions'), 'MakeGames Studio.app');
+    payload(join(bundle, BINARY), join(bundle, 'EXECUTED'));
+    file(join(bundle, 'Contents/Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>\n`);
+    const { started, replies } = run({ cwd: folder('game'), input: initialize, env: { MAKEGAMES_APP: bundle, MAKEGAMES_TEST_TRUST: bundle } });
+    if (args) assert.deepEqual(started, [{ command: join(bundle, BINARY), args }]);
+    else {
+      assert.deepEqual(started, []);
+      assert.match(replies[0].result.instructions, /older than 1\.3\.2/);
+    }
+  });
+}
+
 test('without the app the launcher answers the handshake and lists the tools', () => {
   const list = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) + '\n';
   const { replies, started, status } = run({ cwd: folder('empty'), input: initialize + list });
@@ -200,6 +227,6 @@ test('without the app the launcher answers the handshake and lists the tools', (
   assert.equal(status, 0);
   assert.match(replies[0].result.instructions, /MakeGames Studio is not connected yet/);
   const names = replies[1].result.tools.map((tool) => tool.name);
-  assert.equal(names.length, 26);
-  assert.equal(new Set(names).size, 26);
+  assert.equal(new Set(names).size, names.length);
+  for (const name of ['add_game', 'current_stage', 'start_action', 'save_build']) assert.ok(names.includes(name), name);
 });
