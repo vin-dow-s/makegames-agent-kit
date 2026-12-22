@@ -2,7 +2,7 @@
   "name": "makegames-studio",
   "displayName": "MakeGames Studio",
   "version": "0.2.0",
-  "description": "Connect Claude Code, Codex, Cursor or Gemini CLI to MakeGames Studio for Mac: your game brief, project toolkit, saved builds, Chrome playtests and before/after comparisons. Includes six game-dev skills that also work on their own.",
+  "description": "Plan, build, version and playtest your game from Claude Code, Codex, T3 Code, Cursor or Gemini CLI with MakeGames Studio for Mac. One setup covers all your games. Includes seven game-dev skills that also work on their own.",
   "author": { "name": "MakeGames Studio", "email": "contact@vynse.dev" },
   "keywords": ["game-development", "gamedev", "playtest", "mcp", "macos"],
   "license": "MIT"

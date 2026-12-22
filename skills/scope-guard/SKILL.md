@@ -24,7 +24,7 @@ Without the app, keep `PARKING.md` at the project root. One line per idea:
 2. Check it against the current goal. If the `makegames` MCP server is connected, read `current_stage` (the milestone and its acceptance check) and `iteration_brief`. Otherwise, if `GAME_BRIEF.md` exists, use its "Next playable build" section.
 3. If it serves the current goal and fits in under an hour of work, do it.
 4. Otherwise ask one question: "Build it now and move the current goal back, or park it?" Give your recommendation in one sentence. Then do what the creator chooses.
-5. If parked, call `park_idea`, or add the line to `PARKING.md` without the app. Parking does not start work. If the creator wants it on the checklist instead, `suggest_task` adds it there.
+5. If parked, call `park_idea`, or add the line to `PARKING.md` without the app. Parking does not start work. If the creator wants it on the checklist instead, `suggest_task` adds it there, and `complete_task` ticks it once the work is in the game.
 
 Never refuse an idea and never park one silently.
 

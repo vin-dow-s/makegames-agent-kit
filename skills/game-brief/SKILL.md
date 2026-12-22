@@ -10,7 +10,7 @@ A game built with an agent drifts when nothing says what the game is. Keep one p
 
 ## When the project has no brief
 
-1. If the `makegames` MCP server is connected, call `game_bible`, `current_stage`, `iteration_brief` and `project_resources` first. Use what the creator already chose there and do not ask for it again. When `game_bible` returns a vision, that is the brief: do not write a second one in the project. Propose changes to the creator, who edits the vision in the app.
+1. If the `makegames` MCP server is connected, call `game_bible`, `current_stage`, `iteration_brief` and `project_resources` first. Use what the creator already chose there and do not ask for it again. When `game_bible` returns a vision, that is the brief: do not write a second one in the project. Suggest changes with `propose_vision`, only the fields that change. The creator uses or declines them in the app. If the folder is not in the app yet, see the `game-plan` skill.
 2. Otherwise read the code and any README, then ask at most four questions, one at a time: who the player is, what they do every ten seconds, what makes this game different, and what the next playable build must prove.
 3. Write `GAME_BRIEF.md` at the project root with exactly these sections. Keep the whole file under 60 lines.
 
@@ -38,7 +38,7 @@ Art direction, camera, target platform and engine.
 
 - Read the brief, or `game_bible` and `current_stage` when the app is connected. Name the pillar the change serves in one line, and check it against the current milestone's acceptance check.
 - If it serves none, say so and offer two options: park the idea (see the `scope-guard` skill) or change a pillar on purpose. Never refuse and never rewrite a pillar silently.
-- When the creator decides something that changes the game, update the brief in the same change and say which line moved.
+- When the creator decides something that changes the game, update the brief in the same change and say which line moved. With the app, send it as a `propose_vision` suggestion.
 
 ## Rules
 

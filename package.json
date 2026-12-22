@@ -1,7 +1,7 @@
 {
   "name": "makegames-mcp",
   "version": "0.2.0",
-  "description": "Game-dev context and playtest tools for coding agents. Needs MakeGames Studio for Mac.",
+  "description": "Plan, version and playtest games from your coding agent. Needs MakeGames Studio for Mac.",
   "mcpName": "studio.makegames/studio",
   "type": "module",
   "bin": { "makegames-mcp": "server/makegames-mcp.mjs" },

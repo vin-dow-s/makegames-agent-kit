@@ -10,7 +10,7 @@ Make one thing feel better, prove it, then stop. Do not restyle the whole game.
 
 ## 1. Find the worst ten seconds
 
-Ask the creator which moment feels wrong, or watch a recording. With the `makegames` MCP server connected, use `list_captures` and `read_screenshot` (needs screenshot sharing) and read HUD notes from `iteration_brief`.
+Ask the creator which moment feels wrong, or watch a recording. With the `makegames` MCP server connected, use `watch_game` to see the moment in motion, or `list_captures` and `read_screenshot` for saved images. Both need the creator's permission. Read HUD notes from `iteration_brief`. `list_actions` has focused passes for feel, impact effects, sound and the HUD: when one fits, `start_action` gives its method and check.
 
 Put the complaint into one of these groups and work on that group only.
 
@@ -36,7 +36,7 @@ Put the complaint into one of these groups and work on that group only.
 
 ## 4. Prove it
 
-Replay the same inputs on both builds with the `playtest-loop` skill and show the before and after. The creator plays it and decides. If they prefer the old feel, revert without argument.
+Replay the same inputs on both builds with the `playtest-loop` skill and show the before and after. With the app, `save_build` keeps the new version so the creator can go back. The creator plays it and decides. If they prefer the old feel, revert without argument.
 
 ## Do not
 

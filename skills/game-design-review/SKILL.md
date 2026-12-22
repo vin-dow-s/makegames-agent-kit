@@ -33,6 +33,14 @@ Then connect three timescales: the moment (one action), the session (one run) an
 
 Rank them by impact on whether a player retries. For each one give the evidence (the step in the trace, a frame or a capture) and a repeatable test: the start state, the inputs and what a fix should change. The `playtest-loop` skill runs that test before and after.
 
+With the app connected, offer the next move for the issue the creator picks:
+
+- `list_actions` and `start_action` for a focused fix with its own check, such as balance, difficulty spikes or repetition.
+- `propose_play_loops` when the map of what brings players back no longer matches the game.
+- `propose_balance` for the economy. Set `preview` to see the 30-round simulation without suggesting anything.
+
+The creator uses or declines each suggestion in the app. A declined suggestion is an answer: do not send it again.
+
 ## Rules
 
 - Change nothing during the review. Fix one issue at a time, only in the scope the creator picks.

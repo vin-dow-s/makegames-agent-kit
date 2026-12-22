@@ -10,7 +10,7 @@ A build that works on the developer's machine is not a release. Check it the way
 
 ## 1. Pin the build
 
-Name the exact build being released: a commit, a tag or a saved build. With the `makegames` MCP server connected, use `history` to pick it and `name_build` to give it a player-facing title if it has none. Never release a build that has changes not yet saved.
+Name the exact build being released: a commit, a tag or a saved build. With the `makegames` MCP server connected, use `history` to pick it and `name_build` to give it a player-facing title if it has none. Never release a build that has changes not yet saved: `save_build` keeps them first.
 
 ## 2. Run it clean
 

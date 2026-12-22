@@ -2,15 +2,16 @@
 
 Connect your coding agent to [MakeGames Studio](https://makegames.studio), the Mac app for people who make games with Claude Code, Codex or Cursor. This repository holds two things:
 
-- **Six game-dev skills** that work in any agent, with or without the app.
-- **A launcher for the MCP server built into the app**, so your agent can read your game brief, replay your playtests and compare builds.
+- **Seven game-dev skills** that work in any agent, with or without the app.
+- **A launcher for the MCP server built into the app**, so your agent can plan your game, keep its versions, run quick actions and compare builds.
 
-The skills and the launcher are free and MIT licensed. The Mac app is a separate paid product ($29 launch price, one-time, macOS 14 or later on Apple silicon). The MCP tools need it. The skills do not.
+The skills and the launcher are free and MIT licensed. The Mac app is a separate paid product (one-time license, macOS 14 or later on Apple silicon, [current price](https://makegames.studio/pricing)). The MCP tools need it. The skills do not.
 
 ## Skills
 
 | Skill | Use it when |
 | --- | --- |
+| `game-plan` | You start a game, or want to know what to build next. |
 | `game-brief` | You start a game or the project has no one-page brief. |
 | `playtest-loop` | You changed something and want proof on the running game, before and after. |
 | `scope-guard` | A new idea arrives mid-build and the game still is not finished. |
