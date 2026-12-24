@@ -3,7 +3,7 @@
 Connect your coding agent to [MakeGames Studio](https://makegames.studio), the Mac app for people who make games with Claude Code, Codex or Cursor. This repository holds two things:
 
 - **Seven game-dev skills** that work in any agent, with or without the app.
-- **A launcher for the MCP server built into the app**, so your agent can plan your game, keep its versions, run quick actions and compare builds.
+- **A launcher for the MCP server built into the app**, so your agent can plan your game, keep its versions, play them again and see what it broke.
 
 The skills and the launcher are free and MIT licensed. The Mac app is a separate paid product (one-time license, macOS 14 or later on Apple silicon, [current price](https://makegames.studio/pricing)). The MCP tools need it. The skills do not.
 
@@ -38,8 +38,11 @@ npx skills add vin-dow-s/makegames-agent-kit
 
 ```sh
 codex plugin marketplace add vin-dow-s/makegames-agent-kit
+codex plugin add makegames-studio@makegames
 codex mcp add makegames -- npx -y makegames-mcp
 ```
+
+The plugin brings the skills and the check described below. Codex asks you to review that check once: type `/hooks`.
 
 **Gemini CLI**
 
@@ -69,7 +72,16 @@ The app keeps the plan, versions, tasks and ideas while you prompt in your own t
 
 From version 1.3.3, the app opens by itself in the background when your agent needs it, and asks you with one click before an agent adds a game. In 1.3.2, open the app first and turn on **Let my agents add the games they work on** in Settings → Agents.
 
-To tie a session to one game, set `MAKEGAMES_PROJECT` to the project ID from **Copy MCP config** in the app, or save that configuration as `.mcp.json` in the game folder.
+To tie a session to one game, open that game in the app, then **Settings → Connect → Copy MCP setup** and the entry made only for this game. Save it as `.mcp.json` in the game folder, or set `MAKEGAMES_PROJECT` to the project ID it contains.
+
+## When your agent says it is done
+
+In Claude Code and Codex, the plugin adds one hook. Each time your agent ends its turn, MakeGames Studio plays your game again at the moments you chose, without a window. If something broke, the agent goes back to work once with the list: the error with its file and line, the picture that went blank, the keys that stopped working, or the build it forgot to run. Otherwise you get one line under its last words.
+
+- It needs MakeGames Studio 1.4 and moments: in the app, open **Versions**, then **Choose moments**.
+- It does nothing in other folders, while the app is closed, or for a game whose checks you paused. It never opens the app.
+- Your agent is never sent back twice in a row. It may also answer that the change was intended.
+- Set `MAKEGAMES_STOP_CHECK=off` to turn it off without removing the plugin.
 
 ## What the launcher does
 
@@ -79,6 +91,7 @@ To tie a session to one game, set `MAKEGAMES_PROJECT` to the project ID from **C
 - Before starting a copy, it asks macOS to confirm that the copy is signed by the MakeGames Studio developer certificate. A copy that fails this check is never started. On other systems it starts nothing.
 - If it finds the app, it starts the app's own executable with `--mcp`, followed by the project ID when there is one, and passes standard input and output through unchanged. The app answers every request.
 - If something is missing, it answers the MCP handshake itself, lists the tools and returns setup steps when a tool is called. This is also what directory scanners see.
+- With `--stop` it is the hook above. It passes on the folder and nothing of your conversation.
 - It makes no network requests, stores nothing and reads no game files. `npx` downloads the package from the npm registry. It reads `.mcp.json`, `.cursor/mcp.json` and `.codex/config.toml` in the working directory and its parents only to find a project ID. It never runs a command named in those files.
 
 Run the launcher's security tests with `npm test`.
@@ -97,7 +110,7 @@ These are the tools you will use most. Each one is limited to the game you work 
 | `game_design` | The approved play loops and the balance model. No game code runs. |
 | `iteration_brief` | The active Game Guide brief. |
 | `project_resources` | Chosen platform, the local guides you approved and the skill methods enabled for the project. |
-| `project_status` | Current game, task list, test status and live Inspector statistics. |
+| `project_status` | Current game, task list, last check, test status and live Inspector statistics. |
 | `suggest_task`, `complete_task` | Add one task to the project checklist, or tick one that is done. |
 | `add_game` | Add the folder you work in to the creator's library, once they allow it. |
 | `set_game_plan`, `complete_step` | Write the game sheet with 5 to 8 steps, then finish them one by one. |
@@ -113,6 +126,16 @@ These are the tools you will use most. Each one is limited to the game you work 
 | `list_actions`, `start_action` | The app's Quick actions: focused improvements with their method and check. |
 | `find_assets`, `add_asset` | Free game assets, downloaded with their license or credit line. |
 
+**Checks without a window** (MakeGames Studio 1.4)
+
+| Tool | What it does |
+| --- | --- |
+| `check_game` | Play the game as its files are now: errors with file and line, missing files, blank pictures, dead controls and weight, at your moments or with the agent's own inputs. |
+| `compare_versions` | Two versions at the same instants of play, with what changed. |
+| `pointed_object` | The object you clicked in the picture of your game: its name, the file and line that made it, and your note. |
+| `test_players` | 2 to 10 players at once in an online game, with slow or lost connections. |
+| `quality_pass` | One change after another for as long as you say. Changes that break the game are undone. |
+
 **Playtests and captures**
 
 | Tool | What it does |
@@ -127,14 +150,13 @@ These are the tools you will use most. Each one is limited to the game you work 
 | `record_chrome` | Record a keyboard route in Google Chrome with a clip, a still and metrics. |
 | `repeat_chrome` | Run the saved route again on the new build. |
 | `compare_latest` | Show the current and latest capture side by side. |
-| `quality_pass` | Before and after evidence for an improvement loop that you start in the app. |
 
 **Builds and history**
 
 | Tool | What it does |
 | --- | --- |
 | `history` | Saved builds, their differences, metrics and media. No source code. |
-| `save_build` | Save an immutable checkpoint, with an optional player-facing title. |
+| `save_build` | Save an immutable checkpoint, with an optional player-facing title. Answers with what the new version broke. |
 | `name_build` | Give a saved build a player-facing title. Never overwrites one you wrote. |
 | `export_comparison` | Render two matching runs as a before/after MP4. |
 | `request_tests` | Ask you to approve running the project's npm tests. |
@@ -159,7 +181,7 @@ Browse the tools and the quality score on the [Glama listing](https://glama.ai/m
 
 - macOS 14 or later on Apple silicon, with MakeGames Studio 1.3.2 or later, for the MCP tools. Older versions need a project ID and provide fewer tools.
 - Node.js 18 or later for the launcher.
-- Google Chrome for recorded playtests.
+- Google Chrome for recorded playtests and for checks without a window.
 
 ## Support
 

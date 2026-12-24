@@ -422,15 +422,6 @@
     "name": "record_chrome"
   },
   {
-    "description": "Only for an armed improvement loop. Call once before editing, then once after each change. Wait for Chrome evidence and obey the returned stop flag. Never retry unchanged code.",
-    "inputSchema": {
-      "additionalProperties": false,
-      "properties": {},
-      "type": "object"
-    },
-    "name": "quality_pass"
-  },
-  {
     "description": "List tracked builds, their differences, browser metrics, media, replay and export status. No source code is shared.",
     "inputSchema": {
       "additionalProperties": false,
@@ -440,7 +431,7 @@
     "name": "history"
   },
   {
-    "description": "Save an immutable checkpoint with an optional player-facing title. Requires local controls, except for a game the creator builds with their own agent.",
+    "description": "Save an immutable checkpoint with an optional player-facing title. When the creator chose moments for this game, the new version is played there in the background and the answer says what broke and what got heavier. Requires local controls, except for a game the creator builds with their own agent.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -1198,6 +1189,538 @@
       "type": "object"
     },
     "name": "add_asset"
+  },
+  {
+    "description": "Play the game as its files are now, in a browser without a window, and get facts: errors with their file and line, missing files, blank pictures, inputs that do nothing, and its weight (objects drawn, triangles, textures, shaders built while playing). Without steps it replays the moments the creator chose and compares them with the last version that worked; in a game without moments it presses the start button, tries the usual keys and also reports words too small to read and files that are too heavy. With steps it plays your own inputs, keyboard, mouse, touch or gamepad, and pictures the instants you ask for. Nothing opens on the creator's screen. The same steps give the same pictures every time, except for a game with its own server. Use it after a change instead of guessing.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "keep": {
+          "description": "With steps: make these the moments every version of this game is checked at, when the creator has not chosen their own.",
+          "type": "boolean"
+        },
+        "moments": {
+          "description": "With steps: the instants to picture. Default: the end.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "at": {
+                "description": "Milliseconds from the start of the steps.",
+                "maximum": 120000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "name": {
+                "description": "A short name, such as First corner.",
+                "maxLength": 40,
+                "type": "string"
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "type": "object"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        },
+        "screen": {
+          "description": "With steps: the screen to play on. Default desktop.",
+          "enum": [
+            "desktop",
+            "portrait",
+            "landscape"
+          ],
+          "type": "string"
+        },
+        "steps": {
+          "description": "How to play, one step after the other from the moment the game is loaded. A run lasts up to 120 seconds in at most 900 steps. Positions go from 0 to 1 across the game.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "keys": {
+                "description": "Keys held, by code: KeyA to KeyZ, Digit0 to Digit9, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Space, Enter, Escape, Tab, Backspace, ShiftLeft, ShiftRight, ControlLeft or ControlRight. Leave out or empty for none.",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              "mouse": {
+                "additionalProperties": false,
+                "description": "Where the mouse arrives by the end of the step, 0 to 1 across the game, and the buttons held. dx and dy, in pixels, look around when the game has captured the mouse.",
+                "properties": {
+                  "buttons": {
+                    "items": {
+                      "enum": [
+                        "left",
+                        "middle",
+                        "right"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "dx": {
+                    "type": "integer"
+                  },
+                  "dy": {
+                    "type": "integer"
+                  },
+                  "x": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "y": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "type": "object"
+              },
+              "ms": {
+                "description": "How long this step lasts.",
+                "maximum": 120000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "on": {
+                "description": "Clicks the button of the page with these words, wherever it is.",
+                "maxLength": 80,
+                "type": "string"
+              },
+              "pad": {
+                "additionalProperties": false,
+                "description": "A standard gamepad: buttons held (0 is A, 7 is the right trigger) and the sticks as [left x, left y, right x, right y].",
+                "properties": {
+                  "axes": {
+                    "items": {
+                      "maximum": 1,
+                      "minimum": -1,
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "type": "array"
+                  },
+                  "buttons": {
+                    "items": {
+                      "maximum": 16,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "maxItems": 17,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "touch": {
+                "description": "Fingers on the screen as [x, y] from 0 to 1. A step without it lifts them.",
+                "items": {
+                  "items": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              "waits": {
+                "description": "The step starts once the game itself is drawn, after a lobby or a loading screen. The wait is not part of the run.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ms"
+            ],
+            "type": "object"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "name": "check_game"
+  },
+  {
+    "description": "Play two versions of the game with the same inputs and see them side by side at the same instants, with what broke and what got heavier between them. Use it to check a change of yours, or to find the version where something went wrong. Without steps it uses the creator's moments.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "Version id from history. Default: the files as they are now.",
+          "type": "string"
+        },
+        "before": {
+          "description": "Version id from history. Default: the version before the one in after.",
+          "type": "string"
+        },
+        "moments": {
+          "description": "With steps: the instants to picture. Default: the end.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "at": {
+                "description": "Milliseconds from the start of the steps.",
+                "maximum": 120000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "name": {
+                "description": "A short name, such as First corner.",
+                "maxLength": 40,
+                "type": "string"
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "type": "object"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        },
+        "screen": {
+          "description": "With steps: the screen to play on. Default desktop.",
+          "enum": [
+            "desktop",
+            "portrait",
+            "landscape"
+          ],
+          "type": "string"
+        },
+        "steps": {
+          "description": "How to play, one step after the other from the moment the game is loaded. A run lasts up to 120 seconds in at most 900 steps. Positions go from 0 to 1 across the game.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "keys": {
+                "description": "Keys held, by code: KeyA to KeyZ, Digit0 to Digit9, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Space, Enter, Escape, Tab, Backspace, ShiftLeft, ShiftRight, ControlLeft or ControlRight. Leave out or empty for none.",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              "mouse": {
+                "additionalProperties": false,
+                "description": "Where the mouse arrives by the end of the step, 0 to 1 across the game, and the buttons held. dx and dy, in pixels, look around when the game has captured the mouse.",
+                "properties": {
+                  "buttons": {
+                    "items": {
+                      "enum": [
+                        "left",
+                        "middle",
+                        "right"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "dx": {
+                    "type": "integer"
+                  },
+                  "dy": {
+                    "type": "integer"
+                  },
+                  "x": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "y": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "type": "object"
+              },
+              "ms": {
+                "description": "How long this step lasts.",
+                "maximum": 120000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "on": {
+                "description": "Clicks the button of the page with these words, wherever it is.",
+                "maxLength": 80,
+                "type": "string"
+              },
+              "pad": {
+                "additionalProperties": false,
+                "description": "A standard gamepad: buttons held (0 is A, 7 is the right trigger) and the sticks as [left x, left y, right x, right y].",
+                "properties": {
+                  "axes": {
+                    "items": {
+                      "maximum": 1,
+                      "minimum": -1,
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "type": "array"
+                  },
+                  "buttons": {
+                    "items": {
+                      "maximum": 16,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "maxItems": 17,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "touch": {
+                "description": "Fingers on the screen as [x, y] from 0 to 1. A step without it lifts them.",
+                "items": {
+                  "items": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              "waits": {
+                "description": "The step starts once the game itself is drawn, after a lobby or a loading screen. The wait is not part of the run.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ms"
+            ],
+            "type": "object"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "name": "compare_versions"
+  },
+  {
+    "description": "Read what the creator last clicked in the picture of their game to show what should change: their note, the object's name, size and colour, the file and line that made it, and the picture with the object outlined. Call it when they say “this”, “that thing” or “the one I clicked”.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "pointed_object"
+  },
+  {
+    "description": "Improve the game in a session without supervision, one change after another. Call it once before editing, then once after each change, with change set to one line that says what the player gets. MakeGames saves a version, plays it in a browser without a window at the creator's moments, and returns facts and the pictures before and after. A change that breaks something can be repaired once; if it is still broken, the last files that worked are put back. Go on until stop is true. When the creator asks you for such a session in your own chat, set minutes on the first call.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "change": {
+          "description": "What the player gets with this change, in one line. Leave it out on the first call.",
+          "maxLength": 300,
+          "type": "string"
+        },
+        "minutes": {
+          "description": "First call only, when the creator asked you for a session: how long it lasts.",
+          "maximum": 180,
+          "minimum": 5,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "quality_pass"
+  },
+  {
+    "description": "Play an online game with 2 to 10 players at once, each in a browser of its own without a window, on this Mac. Returns who got in, errors with their file and line, whether the server fell over, what travels per player, and a picture of what every player saw at the same instant. latency_ms slows every message down, lose_connection cuts player 2 off for 3 seconds. Use it after a change to the server or to anything the players share.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "host_steps": {
+          "description": "For games with a room link: what player 1 does alone first, such as clicking Create, in steps like those of routes. The others then open the address player 1 is at.",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array"
+        },
+        "latency_ms": {
+          "description": "There and back. 60 is a home connection, 150 a phone. Default 0.",
+          "maximum": 1000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lose_connection": {
+          "description": "Player 2 loses the connection for 3 seconds in the middle.",
+          "type": "boolean"
+        },
+        "players": {
+          "description": "Default 4.",
+          "maximum": 10,
+          "minimum": 2,
+          "type": "integer"
+        },
+        "routes": {
+          "description": "How each player plays, from the moment the game is loaded: a list of steps for player 1, one for player 2 and so on. They start again when there are more players. Default: the runs the creator recorded, else each one presses the start button of the menu, picks something where it has to, and runs around.",
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "keys": {
+                  "description": "Keys held, by code: KeyA to KeyZ, Digit0 to Digit9, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Space, Enter, Escape, Tab, Backspace, ShiftLeft, ShiftRight, ControlLeft or ControlRight. Leave out or empty for none.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                },
+                "mouse": {
+                  "additionalProperties": false,
+                  "description": "Where the mouse arrives by the end of the step, 0 to 1 across the game, and the buttons held. dx and dy, in pixels, look around when the game has captured the mouse.",
+                  "properties": {
+                    "buttons": {
+                      "items": {
+                        "enum": [
+                          "left",
+                          "middle",
+                          "right"
+                        ],
+                        "type": "string"
+                      },
+                      "maxItems": 3,
+                      "type": "array"
+                    },
+                    "dx": {
+                      "type": "integer"
+                    },
+                    "dy": {
+                      "type": "integer"
+                    },
+                    "x": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "y": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "type": "object"
+                },
+                "ms": {
+                  "description": "How long this step lasts.",
+                  "maximum": 120000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "on": {
+                  "description": "Clicks the button of the page with these words, wherever it is.",
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "pad": {
+                  "additionalProperties": false,
+                  "description": "A standard gamepad: buttons held (0 is A, 7 is the right trigger) and the sticks as [left x, left y, right x, right y].",
+                  "properties": {
+                    "axes": {
+                      "items": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "maxItems": 4,
+                      "type": "array"
+                    },
+                    "buttons": {
+                      "items": {
+                        "maximum": 16,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "maxItems": 17,
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "touch": {
+                  "description": "Fingers on the screen as [x, y] from 0 to 1. A step without it lifts them.",
+                  "items": {
+                    "items": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                "waits": {
+                  "description": "The step starts once the game itself is drawn, after a lobby or a loading screen. The wait is not part of the run.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ms"
+              ],
+              "type": "object"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "type": "array"
+        },
+        "screen": {
+          "description": "With steps: the screen to play on. Default desktop.",
+          "enum": [
+            "desktop",
+            "portrait",
+            "landscape"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "test_players"
   },
   {
     "description": "Add the game in the folder you work in to the creator's MakeGames Studio library, so its plan, versions, tasks and ideas are kept there. Works for a game that already runs and for a new game in an empty folder of its own. The creator allows it with one click in the app, so tell them to look there if you get no answer. Call it once, when another tool says the folder is not in MakeGames Studio yet.",

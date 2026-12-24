@@ -1,6 +1,6 @@
 {
   "name": "makegames-studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Plan, version and playtest games from your coding agent. Needs MakeGames Studio for Mac.",
   "mcpServers": {
     "makegames": { "command": "node", "args": ["${extensionPath}/server/makegames-mcp.mjs"] }

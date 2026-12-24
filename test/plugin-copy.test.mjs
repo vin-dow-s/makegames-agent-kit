@@ -22,9 +22,17 @@ function files(dir) {
 test('the plugin copy of every skill matches skills/', () => {
   const canonical = files(join(kit, 'skills')).map((f) => relative(kit, f)).sort();
   const copied = files(join(plugin, 'skills')).map((f) => relative(plugin, f)).sort();
-  assert.deepEqual(copied, canonical);
+  assert.deepEqual(copied, canonical, 'run npm run sync');
   for (const path of canonical) {
-    assert.equal(readFileSync(join(plugin, path), 'utf8'), readFileSync(join(kit, path), 'utf8'), path);
+    assert.equal(readFileSync(join(plugin, path), 'utf8'), readFileSync(join(kit, path), 'utf8'), path + ': run npm run sync');
+  }
+});
+
+test('every manifest carries the version of the package', () => {
+  const { version } = JSON.parse(readFileSync(join(kit, 'package.json'), 'utf8'));
+  for (const path of ['plugin.json', 'gemini-extension.json', 'server.json', '.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', 'plugins/makegames-studio/.claude-plugin/plugin.json']) {
+    const found = readFileSync(join(kit, path), 'utf8').match(/"version":\s*"[^"]+"/g);
+    assert.ok(found.length && found.every((v) => v.endsWith(`"${version}"`)), path + ': run npm run sync');
   }
 });
 

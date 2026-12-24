@@ -3,14 +3,14 @@
   "name": "studio.makegames/studio",
   "title": "MakeGames Studio",
   "description": "Plan, version and playtest games from your coding agent. Needs MakeGames Studio for Mac.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "websiteUrl": "https://makegames.studio",
   "repository": { "url": "https://github.com/vin-dow-s/makegames-agent-kit", "source": "github" },
   "packages": [
     {
       "registryType": "npm",
       "identifier": "makegames-mcp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         { "name": "MAKEGAMES_PROJECT", "description": "Optional. Ties the session to one game: the project ID shown after --mcp in the configuration copied from the app. Without it, the app follows the folder the agent works in.", "isRequired": false },

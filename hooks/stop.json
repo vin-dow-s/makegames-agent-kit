@@ -1,0 +1,17 @@
+{
+  "description": "When your agent says it is done, MakeGames Studio plays your game again and sends the agent back once if something broke. Only for games whose moments you chose in the app.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/makegames-mcp.mjs\" --stop",
+            "timeout": 120,
+            "statusMessage": "Asking MakeGames Studio if the game is all right"
+          }
+        ]
+      }
+    ]
+  }
+}

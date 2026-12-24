@@ -10,20 +10,25 @@ Reading a diff does not tell you how a game plays. Run the same moves on both bu
 
 ## With MakeGames Studio connected
 
-Use the `makegames` MCP server. Seeing or playing the game needs the creator's permission in the Mac app. If a call is refused, tell the creator which permission to enable and stop.
+Use the `makegames` MCP server. The app plays the game in a browser without a window, so nothing opens on the creator's screen. Facts are always available. Pictures, and inputs of your own, need the creator's permission: if a call is refused, tell them which one to turn on and carry on with the facts.
 
-1. `project_status` to confirm the game and that history is on. `history` to see saved builds.
-2. Before editing, record a baseline: `record_chrome` with a short labeled route of 5 to 15 seconds that reaches the thing you will change. Use only keys the game supports.
-3. Make the change. `save_build` with a short player-facing title such as "Faster drift recovery". For a saved build that has no title yet, `name_build` sets one. Never replace a title the creator wrote.
-4. `repeat_chrome` to run the same route on the new build.
-5. `compare_latest` to open both in Capture Lab. With screenshot sharing on you receive both frames. Look at them before you say anything about the result.
-6. `export_comparison` when the creator wants a before/after clip.
+1. `project_status` to confirm the game, that versions are kept, and what the last check said.
+2. Make the change. When the game is built from source files, run its build: the creator plays the build, not your source.
+3. `save_build` with a short player-facing title such as "Faster drift recovery". When the creator chose moments of the game, it plays them again and answers with what broke, what got heavier and what changed since the last version that worked. Repair what broke before you go on.
+4. Look at the pictures before you say anything about the result. The app reports facts. Whether it looks better is for you and the creator to judge.
 
-When the creator starts an improvement loop in the app, follow it with `quality_pass`: once before editing, once after each change. Read the evidence it returns and stop when it says stop. Do not call it outside such a loop.
+Other checks:
 
-For a quick look without a route, `look_at_game` returns a still with recent console messages and `watch_game` returns frames in motion. If you played the game in your own browser, file the screenshot or clip with `save_media` so the creator sees it next to that version.
+- `check_game` does the same for files that are not saved yet. In a game without moments it presses the start button, tries the usual keys and reports errors, missing files, text too small to read and files that are too heavy. Give it `steps` and `moments` to play the part you changed. If the creator has no moments yet, offer to keep yours with `keep`.
+- `compare_versions` shows any two versions at the same instant.
+- `test_players` plays an online game with 2 to 10 players at once, with slow or lost connections. The players get in by the start button of the menu. Give `routes` when it takes more than that, such as a room code. Use it after a change to the server or to anything the players share.
+- `pointed_object` is what the creator last clicked on in the game. Call it when they say "this" or "the one I clicked".
 
-Chrome recording works with standalone HTML games. For a game served from a local server, use `start_playtest`, `play_sequence` and `capture_frame` instead.
+When the creator asks you to improve the game for a while, call `quality_pass` with `minutes`, then once after each change. Stop when it says stop. Do not call it outside such a session.
+
+For footage, `record_chrome` records a labeled route of 5 to 15 seconds with a clip, `repeat_chrome` runs it on the new build, `compare_latest` opens both and `export_comparison` makes a before/after clip. `check_game`, `compare_versions` and `test_players` need MakeGames Studio 1.4. With an older app, these recordings are the way to compare two builds.
+
+If you played the game in your own browser, file the screenshot or clip with `save_media` so the creator sees it next to that version. For a saved build that has no title yet, `name_build` sets one. Never replace a title the creator wrote.
 
 ## Without the app
 
@@ -37,6 +42,6 @@ Chrome recording works with standalone HTML games. For a game served from a loca
 - Start state matched: yes or no. If no, the comparison is invalid. Say so.
 - Visual changes, each tied to a frame.
 - Timing changes, reported separately from visual ones. Frame times vary between runs. Call a difference real only if it repeats.
-- Anything you could not check, such as audio, gamepad or text drawn inside the canvas.
+- Anything you could not check, such as audio or the feel of the controls.
 
 Never claim a change works from the code alone. Never run the project's tests without approval (`request_tests` asks for it in the app).

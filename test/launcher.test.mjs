@@ -42,9 +42,9 @@ function payload(path, marker) {
 }
 
 // Runs the launcher and returns what it answered and what it would have started.
-function run({ cwd, env = {}, input = '', home = folder('home'), spotlight = false }) {
+function run({ cwd, env = {}, input = '', home = folder('home'), spotlight = false, args = [] }) {
   const log = join(folder('log'), 'started.jsonl');
-  const result = spawnSync(process.execPath, ['--import', preload, launcher], {
+  const result = spawnSync(process.execPath, ['--import', preload, launcher, ...args], {
     cwd,
     input,
     encoding: 'utf8',
@@ -63,6 +63,26 @@ function run({ cwd, env = {}, input = '', home = folder('home'), spotlight = fal
   const replies = result.stdout.split('\n').filter(Boolean).map((line) => JSON.parse(line));
   return { status: result.status, stderr: result.stderr, started, replies };
 }
+
+// A stand-in for the installed app. The test tells macOS to trust it, and nothing in it is ever run.
+function standIn(version = '1.4.0') {
+  const bundle = join(folder('installed'), 'MakeGames Studio.app');
+  payload(join(bundle, BINARY), join(bundle, 'EXECUTED'));
+  file(join(bundle, 'Contents/Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>\n`);
+  return bundle;
+}
+
+// The agent of Claude Code or Codex says it is done. `answer` is what the open app replies.
+function stop({ input = {}, answer = '{"jsonrpc":"2.0","id":1,"result":{}}\n', open = true, app = standIn(), env = {}, trust = app }) {
+  const cwd = folder('game');
+  const text = typeof input === 'string' ? input : JSON.stringify({ session_id: 's', cwd, hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: 'Done, the car drifts now.', ...input });
+  return {
+    cwd,
+    app,
+    ...run({ cwd: folder('elsewhere'), args: ['--stop'], input: text, env: { MAKEGAMES_APP: app, MAKEGAMES_TEST_OPEN: open ? '1' : '0', MAKEGAMES_TEST_ANSWER: answer, ...(trust ? { MAKEGAMES_TEST_TRUST: trust } : {}), ...env } }),
+  };
+}
+const answered = (result) => JSON.stringify({ jsonrpc: '2.0', id: 1, result }) + '\n';
 
 const initialize = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) + '\n';
 
@@ -219,6 +239,73 @@ for (const [version, args] of [['1.3.1', null], ['1.2', null], ['1.3.2', ['--mcp
     }
   });
 }
+
+test('an agent that broke the game is sent back with the reason', { skip: !mac }, () => {
+  const reason = 'MakeGames Studio played Watchtower again:\n- New error: hero.wave is not a function';
+  const { status, stderr, replies, started, cwd, app } = stop({ answer: answered({ block: reason }) });
+  assert.equal(status, 0);
+  assert.equal(stderr, '');
+  assert.deepEqual(replies, [{ decision: 'block', reason }]);
+  assert.deepEqual(started, [
+    { command: join(app, BINARY), args: ['--mcp'], cwd, asked: { jsonrpc: '2.0', id: 1, method: 'makegames/stopped', params: { again: false, client: 'claude-code' } } },
+  ]);
+});
+
+test('the app learns which agent it is and whether it was already sent back', { skip: !mac }, () => {
+  const { started, replies } = stop({ input: { stop_hook_active: true, turn_id: 't1' }, answer: answered({ say: 'Nothing is broken any more.' }) });
+  assert.deepEqual(started[0].asked.params, { again: true, client: 'codex' });
+  assert.deepEqual(replies, [{ systemMessage: 'Nothing is broken any more.' }]);
+});
+
+test('the agent is free to stop whatever the app answers', { skip: !mac }, () => {
+  const odd = ['', '\n', 'not json\n', 'null\n', answered({}), answered({ block: 7, say: null }), '{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found"}}\n'];
+  for (const answer of odd) {
+    const { status, stderr, replies, started } = stop({ answer });
+    assert.equal(status, 0);
+    assert.equal(stderr, '');
+    assert.deepEqual(replies, []);
+    assert.equal(started.length, 1);
+  }
+  for (const input of ['', '{not json', 'null', '[]', '7']) {
+    const { status, stderr, replies } = stop({ input });
+    assert.equal(status, 0);
+    assert.equal(stderr, '');
+    assert.deepEqual(replies, []);
+  }
+});
+
+test('nothing is started while the app is closed, too old, not signed or the check is off', { skip: !mac }, () => {
+  const cases = [
+    { open: false },
+    { app: standIn('1.3.1') },
+    { trust: null },
+    { env: { MAKEGAMES_STOP_CHECK: 'off' } },
+    { env: { MAKEGAMES_TEST_PLATFORM: 'linux' } },
+  ];
+  for (const options of cases) {
+    const { status, stderr, replies, started, app } = stop({ answer: answered({ block: 'no' }), ...options });
+    assert.equal(status, 0);
+    assert.equal(stderr, '');
+    assert.deepEqual(replies, []);
+    assert.deepEqual(started, []);
+    assert.ok(!existsSync(join(app, 'EXECUTED')));
+  }
+});
+
+test('the plugin hook runs the launcher of the plugin itself', () => {
+  const kit = join(here, '..');
+  const hooks = JSON.parse(readFileSync(join(kit, 'hooks', 'stop.json'), 'utf8')).hooks;
+  assert.deepEqual(Object.keys(hooks), ['Stop']);
+  const [{ command, type, timeout }] = hooks.Stop[0].hooks;
+  assert.equal(type, 'command');
+  assert.ok(timeout > 115, 'the hook gives up by itself before the agent stops waiting');
+  // Codex sets this variable too.
+  assert.equal(command, 'node "${CLAUDE_PLUGIN_ROOT}/server/makegames-mcp.mjs" --stop');
+  assert.equal(JSON.parse(readFileSync(join(kit, '.claude-plugin', 'plugin.json'), 'utf8')).hooks, './hooks/stop.json');
+  assert.equal(JSON.parse(readFileSync(join(kit, 'plugin.json'), 'utf8')).extensions['com.openai'].hooks, './hooks/stop.json');
+  // Gemini CLI and Cursor look here for hooks of their own kinds.
+  assert.ok(!existsSync(join(kit, 'hooks', 'hooks.json')));
+});
 
 test('without the app the launcher answers the handshake and lists the tools', () => {
   const list = JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) + '\n';

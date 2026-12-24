@@ -11,6 +11,8 @@
 // The only program it ever starts is a copy of the app that macOS confirms is
 // signed by the MakeGames Studio developer certificate. Configuration files
 // found on disk supply a project ID and nothing else.
+//
+// With --stop it is a hook for Claude Code and Codex instead: see stopHook.
 
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
@@ -144,8 +146,8 @@ function projectIn(file, toml) {
   return undefined;
 }
 
-// The app's "Copy MCP config" and "Copy Codex TOML" buttons produce an entry
-// whose arguments are ["--mcp", "<project id>"]. Reuse that ID when the entry
+// The app's "Copy MCP setup" menu, for one game only, produces an entry whose
+// arguments are ["--mcp", "<project id>"]. Reuse that ID when the entry
 // is saved in the working directory or one of its parents.
 function savedProject() {
   let dir = resolve(process.cwd());
@@ -231,12 +233,83 @@ function serveGuide(target) {
   });
 }
 
-const target = resolveTarget();
-if (target.app && (target.project || target.everyGame)) {
-  const child = spawn(target.app, target.project ? ['--mcp', target.project] : ['--mcp'], { stdio: 'inherit' });
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => child.kill(signal));
-  child.on('error', () => serveGuide(target));
-  child.on('exit', (code) => process.exit(code ?? 0));
-} else {
-  serveGuide(target);
+function serve() {
+  const target = resolveTarget();
+  if (target.app && (target.project || target.everyGame)) {
+    const child = spawn(target.app, target.project ? ['--mcp', target.project] : ['--mcp'], { stdio: 'inherit' });
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => child.kill(signal));
+    child.on('error', () => serveGuide(target));
+    child.on('exit', (code) => process.exit(code ?? 0));
+  } else {
+    serveGuide(target);
+  }
 }
+
+function appIsOpen() {
+  try {
+    // -a counts the program that started this one, for an agent that the app runs itself.
+    execFileSync('/usr/bin/pgrep', ['-a', '-x', 'MakeGamesStudio'], { stdio: 'ignore', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readInput() {
+  return new Promise((done) => {
+    let text = '';
+    process.stdin.setEncoding('utf8');
+    process.stdin.on('data', (part) => {
+      if (text.length < 4_000_000) text += part;
+    });
+    process.stdin.on('end', () => {
+      try {
+        done(JSON.parse(text) ?? {});
+      } catch {
+        done({});
+      }
+    });
+    process.stdin.on('error', () => done({}));
+  });
+}
+
+// Claude Code and Codex run this each time their agent says it is done (see
+// hooks/hooks.json). The open app plays the game of that folder again. When
+// something broke, the agent is sent back once with the list. Nothing happens
+// in other folders, for games whose moments you did not choose in the app, or
+// while the app is closed: it is never opened from here. Whatever goes wrong,
+// the agent is free to stop. MAKEGAMES_STOP_CHECK=off turns it off.
+async function stopHook() {
+  let over = false;
+  const finish = (output) => {
+    if (over) return;
+    over = true;
+    if (!output) process.exit(0);
+    process.stdout.write(JSON.stringify(output) + '\n', () => process.exit(0));
+  };
+  setTimeout(finish, 115_000);
+  const input = await readInput();
+  if (/^(0|off|no|false)$/i.test(process.env.MAKEGAMES_STOP_CHECK ?? '') || process.platform !== 'darwin' || !appIsOpen()) return finish();
+  const { app } = findApp();
+  if (!app || !followsFolder(app)) return finish();
+  const cwd = typeof input.cwd === 'string' && isAbsolute(input.cwd) ? input.cwd : process.cwd();
+  // Only Codex names the turn. The message is the agent's own business and stays here.
+  const params = { again: input.stop_hook_active === true, client: input.turn_id ? 'codex' : 'claude-code' };
+  const child = spawn(app, ['--mcp'], { cwd, stdio: ['pipe', 'pipe', 'ignore'] });
+  child.on('error', () => finish());
+  child.stdin.on('error', () => {});
+  createInterface({ input: child.stdout }).once('line', (line) => {
+    let answer;
+    try {
+      answer = JSON.parse(line)?.result;
+    } catch {}
+    if (typeof answer?.block === 'string') finish({ decision: 'block', reason: answer.block });
+    else if (typeof answer?.say === 'string') finish({ systemMessage: answer.say });
+    else finish();
+  });
+  child.on('close', () => finish());
+  child.stdin.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'makegames/stopped', params }) + '\n');
+}
+
+if (process.argv[2] === '--stop') stopHook();
+else serve();
