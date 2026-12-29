@@ -68,7 +68,7 @@ gemini extensions install https://github.com/vin-dow-s/makegames-agent-kit
 2. Add the server above to your agent, once. There is no project ID to copy: the app follows the folder your agent works in.
 3. Open your game folder in your agent, start a new session and ask: "Add this game to MakeGames Studio and make a plan."
 
-The app keeps the plan, versions, tasks and ideas while you prompt in your own tool. Looking at the game, playing it and reading its screenshots are separate permissions that you turn on in the app.
+The app keeps the plan, versions, tasks and ideas of every game in your library while you prompt in your own tool. Your agent can also see each game and play it. You can turn either off for a game in **Settings → Connect**, with **See the game** and **Play the game**. Before app version 1.5, both are off until you turn them on. While the app builds a game itself, your other agents can read its plan and leave tasks and ideas, and change the rest once it has finished.
 
 From version 1.3.3, the app opens by itself in the background when your agent needs it, and asks you with one click before an agent adds a game. In 1.3.2, open the app first and turn on **Let my agents add the games they work on** in Settings → Agents.
 
@@ -98,7 +98,7 @@ Run the launcher's security tests with `npm test`.
 
 ## Tools
 
-These are the tools you will use most. Each one is limited to the game you work on and to the permissions you enabled.
+These are the tools you will use most. Each one is limited to the game you work on and to what you left on for it in Settings, Connect.
 
 **Direction and planning**
 
@@ -123,7 +123,7 @@ These are the tools you will use most. Each one is limited to the game you work 
 | --- | --- |
 | `list_starters`, `use_starter` | Tested starter games by genre and engine, copied into an empty folder. |
 | `read_recipe` | Tested recipes for cameras, car handling, juice, audio, saving and more. |
-| `list_actions`, `start_action` | The app's Quick actions: focused improvements with their method and check. |
+| `list_actions`, `start_action` | The app's Quick actions: focused improvements with their method and check, and the latest ones that ran. |
 | `find_assets`, `add_asset` | Free game assets, downloaded with their license or credit line. |
 
 **Checks without a window** (MakeGames Studio 1.4)
@@ -143,11 +143,11 @@ These are the tools you will use most. Each one is limited to the game you work 
 | `start_playtest` | Start the local HTML game in Inspector. |
 | `play_sequence` | Hold keys in order on the running game, up to 30 seconds. |
 | `capture_frame` | Queue a screenshot of the running game. |
-| `look_at_game`, `watch_game` | See the latest build, still or in motion, once the creator allows it. |
+| `look_at_game`, `watch_game` | See the latest build, still or in motion. |
 | `save_media` | File a screenshot or clip your agent made. |
 | `list_captures` | The 30 latest screenshots and clips. |
-| `read_screenshot` | A scaled JPEG of a listed image, with screenshot sharing on. |
-| `record_chrome` | Record a keyboard route in Google Chrome with a clip, a still and metrics. |
+| `read_screenshot` | A scaled JPEG of a listed image. |
+| `record_chrome` | Record a keyboard route in Google Chrome, without a window, with a clip, a still and metrics. |
 | `repeat_chrome` | Run the saved route again on the new build. |
 | `compare_latest` | Show the current and latest capture side by side. |
 
@@ -166,7 +166,8 @@ These are the tools you will use most. Each one is limited to the game you work 
 | Tool | What it does |
 | --- | --- |
 | `tool_check` | Read the browser test of a matched tool as text, for review. Never installs or runs it. |
-| `blender_export` | Queue one temporary GLB blockout through your installed Blender, with session approval. |
+| `run_blender` | Run a Blender script from the game folder: models, rigs, textures and GLB export. It writes in that folder only and has no network. From app version 1.5. |
+| `blender_export` | Queue one temporary GLB blockout made of simple shapes, through your installed Blender. |
 | `blender_status` | Status and output location of that export. |
 
 The server gives no access to arbitrary files or commands.

@@ -53,7 +53,7 @@
     "name": "name_build"
   },
   {
-    "description": "Finish the current step of the game plan, after its check passes and save_build kept a version. For a MakeGames background run, or a game the creator builds with their own agent. A record_chrome clip is attached when one exists. Returns the next step; read current_stage before starting it.",
+    "description": "Finish the current step of the game plan, after its check passes and save_build kept a version. A record_chrome clip is attached when one exists. Returns the next step; read current_stage before starting it.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -207,7 +207,7 @@
     "name": "save_trailer"
   },
   {
-    "description": "Start or restart the selected local HTML game in Inspector with permission. Poll project_status until ready before sending inputs.",
+    "description": "Start or restart the open local HTML game in the app. Poll project_status until ready before sending inputs.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -216,7 +216,7 @@
     "name": "start_playtest"
   },
   {
-    "description": "On an opted-in running local HTML game, hold each set of browser key codes for ms in order. Empty keys means wait. Max 30 seconds. Ends with a labeled still. Poll project_status for the result and capture id.",
+    "description": "On a running local HTML game, hold each set of browser key codes for ms in order. Empty keys means wait. Max 30 seconds. Ends with a labeled still. Poll project_status for the result and capture id.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -310,7 +310,7 @@
     "name": "play_sequence"
   },
   {
-    "description": "Save the selected local HTML build and replay a keyboard route in real Google Chrome. Records a clip, a still and metrics. Requires local controls. Poll history until busy is false. Set smooth for trailer footage.",
+    "description": "Save the selected local HTML build and replay a keyboard route in Google Chrome, without a window. Records a clip, a still and metrics. Poll history until busy is false. Set smooth for trailer footage.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -431,7 +431,7 @@
     "name": "history"
   },
   {
-    "description": "Save an immutable checkpoint with an optional player-facing title. When the creator chose moments for this game, the new version is played there in the background and the answer says what broke and what got heavier. Requires local controls, except for a game the creator builds with their own agent.",
+    "description": "Save an immutable checkpoint with an optional player-facing title. When the creator chose moments for this game, the new version is played there in the background and the answer says what broke and what got heavier. Works for every game of the library, open or not.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -488,7 +488,37 @@
     "name": "project_status"
   },
   {
-    "description": "Queue one temporary GLB blockout via installed Blender. Requires session approval. Supply shapes as JSON text containing up to 100 rows [box|sphere|cylinder,x,y,z,width,depth,height,red,green,blue], colors 0 to 1. Poll blender_status.",
+    "description": "Run a Blender Python script from the game folder on this Mac, in the background, and wait for it: models, rigs, textures, GLB export and test renders. Always start Blender with this tool. Started from your own shell it crashes, which does not mean it is missing. Without a script it returns the installed version. The script can write in the game folder only, and cannot start other programs or use the internet. Returns the exit code, the end of the output and the files that changed.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "description": "Passed to the script after --.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 40,
+          "type": "array"
+        },
+        "blend": {
+          "description": "Optional .blend file inside the game folder to open first.",
+          "type": "string"
+        },
+        "script": {
+          "description": "Path of the .py file inside the game folder, such as art/car.py.",
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "description": "Stop after this long, 10 to 1800. Default 600.",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "name": "run_blender"
+  },
+  {
+    "description": "Queue one temporary GLB blockout made of simple shapes in Blender. For real models, write a script and use run_blender. Supply shapes as JSON text containing up to 100 rows [box|sphere|cylinder,x,y,z,width,depth,height,red,green,blue], colors 0 to 1. Poll blender_status.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -575,7 +605,7 @@
     "name": "iteration_brief"
   },
   {
-    "description": "List selected moodboard title and image IDs. Use read_screenshot with permission.",
+    "description": "List selected moodboard title and image IDs. Read one with read_screenshot.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -593,7 +623,7 @@
     "name": "list_captures"
   },
   {
-    "description": "Read a scaled JPEG of a listed still image, only with screenshot sharing enabled.",
+    "description": "Read a scaled JPEG of a listed still image.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -646,7 +676,7 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "List the creator's Quick actions: focused improvements for a game that already runs, such as the core loop, replayability, balance, difficulty spikes, game feel, the HUD, performance and bugs. Returns each id, its name, what it does and whether it is suggested for this game now. Call it when the creator names one or asks what to improve next.",
+    "description": "List the creator's Quick actions: focused improvements for a game that already runs, such as the core loop, replayability, balance, difficulty spikes, game feel, the HUD, performance and bugs. Returns each id, its name, what it does and whether it is suggested for this game now, then the latest ones that ran and how they ended. Call it when the creator names one or asks what to improve next.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -699,7 +729,7 @@
     "name": "list_starters"
   },
   {
-    "description": "Copy one starter from list_starters into this game's folder, with tested recipes for common features. Only into an empty folder, for a game the creator builds with their own agent. Read AGENT.md in the folder afterwards and extend the starter rather than rewrite it.",
+    "description": "Copy one starter from list_starters into this game's folder, with tested recipes for common features. Only into an empty folder. Read AGENT.md in the folder afterwards and extend the starter rather than rewrite it.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -724,7 +754,7 @@
     "name": "capture_frame"
   },
   {
-    "description": "Show current and latest in Capture Lab. Returns current then new screenshots if sharing is enabled. Set kind to image or video.",
+    "description": "Show current and latest in Capture Lab. Returns current then new screenshots. Set kind to image or video.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

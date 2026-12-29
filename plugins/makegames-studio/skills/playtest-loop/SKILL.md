@@ -10,7 +10,7 @@ Reading a diff does not tell you how a game plays. Run the same moves on both bu
 
 ## With MakeGames Studio connected
 
-Use the `makegames` MCP server. The app plays the game in a browser without a window, so nothing opens on the creator's screen. Facts are always available. Pictures, and inputs of your own, need the creator's permission: if a call is refused, tell them which one to turn on and carry on with the facts.
+Use the `makegames` MCP server. The app plays the game in a browser without a window, so nothing opens on the creator's screen. You get facts, pictures, and can send inputs of your own. A creator can turn off **See the game** or **Play the game** for one game in Settings, then Connect: if a call is refused, tell them which one is off and carry on with the facts.
 
 1. `project_status` to confirm the game, that versions are kept, and what the last check said.
 2. Make the change. When the game is built from source files, run its build: the creator plays the build, not your source.
